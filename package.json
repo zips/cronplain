@@ -4,7 +4,7 @@
   "description": "Explain a cron expression in plain English and show when it will next run.",
   "type": "module",
   "license": "MIT",
-  "bin": { "cronplain": "dist/cronplain.js" },
+  "bin": { "cronplain": "dist/cli.js" },
   "main": "dist/cronplain.js",
   "types": "dist/cronplain.d.ts",
   "files": ["dist"],
@@ -12,6 +12,7 @@
   "scripts": {
     "build": "tsc",
     "prepare": "tsc",
+    "build:demo": "tsc src/cronplain.ts --outDir docs --target es2022 --module es2022 --moduleResolution bundler --skipLibCheck --removeComments --strict --noUncheckedIndexedAccess",
     "typecheck": "tsc --noEmit -p tsconfig.test.json",
     "test": "node --test test/*.test.ts"
   },
