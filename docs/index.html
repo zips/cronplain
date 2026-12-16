@@ -1,0 +1,102 @@
+!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cron expression explainer | cronplain</title>
+<meta name="description" content="Type a cron expression and read what it means in plain English, with the next run times. Free, runs in your browser.">
+<style>
+  :root { --ink: #14181f; --muted: #5d6673; --line: #d9dee5; --bg: #f6f7f9; --card: #fff; --accent: #0b6bcb; --bad: #b42318; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #e8ebf0; --muted: #9aa4b2; --line: #2c333d; --bg: #0f1216; --card: #171b21; --accent: #6cb1ff; --bad: #ff8a7a; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 680px; margin: 0 auto; padding: 40px 20px 64px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; }
+  p.lead { color: var(--muted); margin: 0 0 24px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 22px; margin-bottom: 20px; }
+  label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  #expression { width: 100%; padding: 12px 14px; font: 20px/1.3 ui-monospace, Menlo, Consolas, monospace; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+  #expression:focus, button:focus-visible, input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .fields { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 6px; font-size: 12px; color: var(--muted); text-align: center; }
+  #meaning { font-size: 22px; line-height: 1.3; font-weight: 600; margin: 22px 0 0; min-height: 29px; }
+  #meaning.bad { color: var(--bad); font-size: 16px; font-weight: 500; }
+  h2 { font-size: 14px; color: var(--muted); font-weight: 600; margin: 22px 0 6px; }
+  ol { margin: 0; padding: 0; list-style: none; font: 15px/1.7 ui-monospace, Menlo, Consolas, monospace; }
+  .row { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  button { padding: 6px 12px; font: 14px ui-monospace, Menlo, Consolas, monospace; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  footer { color: var(--muted); font-size: 14px; } a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Cron expression explainer</h1>
+  <p class="lead">Type a cron expression to read what it means in plain English and see when it will next run. Everything runs in your browser.</p>
+
+  <section>
+    <label for="expression">Cron expression</label>
+    <input id="expression" value="0 9 * * 1-5" spellcheck="false" autocomplete="off" autocapitalize="off">
+    <div class="fields" aria-hidden="true"><span>minute</span><span>hour</span><span>day</span><span>month</span><span>weekday</span></div>
+    <p id="meaning" aria-live="polite"></p>
+    <h2 id="runs-title">Next runs</h2>
+    <ol id="runs" aria-labelledby="runs-title"></ol>
+    <div class="row"><input id="utc" type="checkbox"><label for="utc" style="margin:0;font-weight:400">Read the schedule as UTC, as most servers do</label></div>
+  </section>
+
+  <section>
+    <label id="examples-title">Examples</label>
+    <div class="chips" id="examples" aria-labelledby="examples-title"></div>
+  </section>
+
+  <footer>Made with <a href="https://github.com/zips/cronplain">cronplain</a>, a free command-line tool and TypeScript library that does the same thing in a terminal.</footer>
+</main>
+<script type="module">
+import { CronError, describe, next } from "./cronplain.js";
+
+const $ = (id) => document.getElementById(id);
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const pad = (n) => String(n).padStart(2, "0");
+
+function format(date, utc) {
+  const [y, mo, d, h, mi, wd] = utc
+    ? [date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate(), date.getUTCHours(), date.getUTCMinutes(), date.getUTCDay()]
+    : [date.getFullYear(), date.getMonth() + 1, date.getDate(), date.getHours(), date.getMinutes(), date.getDay()];
+  return `${DAYS[wd]} ${y}-${pad(mo)}-${pad(d)} ${pad(h)}:${pad(mi)}`;
+}
+
+function render() {
+  const expression = $("expression").value;
+  const utc = $("utc").checked;
+  const meaning = $("meaning");
+  $("runs").replaceChildren();
+  $("runs-title").textContent = utc ? "Next runs (UTC)" : "Next runs (your local time)";
+  if (!expression.trim()) { meaning.className = ""; meaning.textContent = ""; return; }
+  try {
+    meaning.className = "";
+    meaning.textContent = describe(expression);
+    for (const run of next(expression, new Date(), 5, utc)) {
+      const item = document.createElement("li");
+      item.textContent = format(run, utc);
+      $("runs").append(item);
+    }
+  } catch (error) {
+    if (!(error instanceof CronError)) throw error;
+    meaning.className = "bad";
+    meaning.textContent = error.message.charAt(0).toUpperCase() + error.message.slice(1) + ".";
+  }
+}
+
+for (const example of ["*/15 * * * *", "0 9 * * 1-5", "30 2 1 * *", "0 0 * * 0", "0 8 * * mon,wed,fri", "0 0 13 * 5", "@daily"]) {
+  const chip = document.createElement("button");
+  chip.type = "button";
+  chip.textContent = example;
+  chip.addEventListener("click", () => { $("expression").value = example; render(); });
+  $("examples").append(chip);
+}
+$("expression").addEventListener("input", render);
+$("utc").addEventListener("change", render);
+render();
+</script>
+</body>
+</html>
