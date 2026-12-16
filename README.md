@@ -6,6 +6,8 @@ Explain a cron expression in plain English and show when it will next run.
 
 Cron syntax is easy to get subtly wrong, and a wrong schedule usually goes unnoticed until a job has not run for a week. cronplain tells you what an expression means and proves it with the next run times. TypeScript, no runtime dependencies.
 
+**Try it in your browser, with nothing to install:** https://zips.github.io/cronplain/
+
 ```console
 $ cronplain "*/10 9-17 * * 1-5" --utc
 Every 10 minutes during hours 9 through 17, Monday through Friday
@@ -73,6 +75,7 @@ next("0 9 * * 1-5", new Date(), 5, true); // the next five runs, as Dates, read 
 npm install
 npm run typecheck
 npm test
+npm run build:demo   # rebuilds docs/cronplain.js, the copy the web page loads
 ```
 
 MIT licensed.
