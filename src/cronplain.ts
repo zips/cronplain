@@ -1,10 +1,7 @@
-#!/usr/bin/env node
 /**
  * cronplain: explain a cron expression in plain English and show when it will next run.
- * No runtime dependencies.
+ * No runtime dependencies, and nothing Node-specific, so the same file runs in a browser.
  */
-
-import { pathToFileURL } from "node:url";
 
 export class CronError extends Error {}
 
@@ -206,8 +203,4 @@ export function main(argv: string[], now: Date = new Date(), write: (line: strin
     write(`cronplain: ${error.message}`);
     return 2;
   }
-}
-
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  process.exitCode = main(process.argv.slice(2));
 }
