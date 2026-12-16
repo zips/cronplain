@@ -19,4 +19,4 @@ jobs:
       - run: npm install
       - run: npm run typecheck
       - run: npm test
-      - run: node dist/cronplain.js "0 9 * * 1-5" --utc
+      - run: node dist/cli.js "0 9 * * 1-5" --utc
